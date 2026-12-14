@@ -17,7 +17,7 @@ import { JOURNAL_TITLE_MAX } from "@/lib/limits";
 const SAVE_DELAY_MS = 600;
 
 export type JournalPanelProps = {
-  userId?: string;
+  userId: string;
   entries: JournalEntry[];
 };
 
@@ -42,7 +42,7 @@ function readDraft(storageKey: string): Draft {
 
 export function JournalPanel({ userId, entries }: JournalPanelProps) {
   const router = useRouter();
-  const storageKey = `journal:entry-draft:${userId ?? "guest"}`;
+  const storageKey = `journal:entry-draft:${userId}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [title, setTitle] = useState("");
   const [html, setHtml] = useState("");

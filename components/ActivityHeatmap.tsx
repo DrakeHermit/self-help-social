@@ -6,13 +6,13 @@ import { getDailyEntryCounts } from "@/lib/habits";
 import { generateHeatmapGrid, getMonthLabels } from "@/lib/heatmap";
 
 type ActivityHeatmapProps = {
-  userId?: string;
+  userId: string;
 };
 
 const ActivityHeatmap = async ({ userId }: ActivityHeatmapProps) => {
   await connection();
   const year = new Date().getFullYear();
-  const counts = userId ? await getDailyEntryCounts(userId, year) : undefined;
+  const counts = await getDailyEntryCounts(userId, year);
   const weeks = generateHeatmapGrid(year, counts);
   const monthLabels = getMonthLabels(weeks);
 

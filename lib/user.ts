@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 
 import { withRLS } from "@/lib/db";
@@ -59,3 +60,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     createdAt,
   };
 });
+
+// For pages that are only for signed-in users. The proxy already redirects
+// signed-out visitors, this keeps the page safe if a route ever slips past it.
+export async function requireCurrentUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/auth/login");
+  return user;
+}

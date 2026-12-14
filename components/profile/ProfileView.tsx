@@ -14,7 +14,7 @@ export type ProfileViewProps = {
   stats: ProfileStatsProps;
   folders: HabitFolder[];
   journalEntries: JournalEntry[];
-  userId?: string;
+  userId: string;
 };
 
 export function ProfileView({

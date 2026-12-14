@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/user";
 
 async function NavBarWithUser() {
   const user = await getCurrentUser();
-  return <NavBar initials={user?.initials} />;
+  return <NavBar initials={user?.initials} signedIn={!!user} />;
 }
 
 async function SideBarWithUser() {
@@ -18,6 +18,7 @@ async function SideBarWithUser() {
       name={user?.name}
       handle={user?.handle}
       initials={user?.initials}
+      signedIn={!!user}
     />
   );
 }

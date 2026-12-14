@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Compass, Home, Sprout, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { FEATURES } from "@/lib/flags";
 import { cn } from "@/lib/utils";
 
 type MobileNavItem = {
@@ -17,9 +16,7 @@ type MobileNavItem = {
 const MOBILE_NAV_ITEMS: MobileNavItem[] = [
   { label: "Home", href: "/", icon: Home },
   { label: "Find", href: "/discover", icon: Compass },
-  ...(FEATURES.garden
-    ? [{ label: "Profile", href: "/profile", icon: Sprout }]
-    : []),
+  { label: "Profile", href: "/profile", icon: Sprout },
   { label: "Partners", href: "/partners", icon: Users },
 ];
 
