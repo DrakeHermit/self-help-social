@@ -2,11 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Compass, Home, Search, Sprout, Users } from "lucide-react";
+import { Bell, Compass, Home, Search, Sprout, User, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SignOutMenuItem } from "@/components/sign-out-menu-item";
 import { Input } from "@/components/ui/input";
 import { FEATURES } from "@/lib/flags";
 import { cn } from "@/lib/utils";
@@ -119,22 +127,35 @@ const NavBarView = ({ initials, pathname }: NavBarViewProps) => {
             />
           </label>
 
-          <Link
-            href="/profile"
-            aria-label="Your profile"
-            aria-current={youActive ? "page" : undefined}
-            className={cn(
-              "flex items-center rounded-full p-1 transition-colors md:hidden",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-              youActive ? "bg-white/5" : "hover:bg-white/5",
-            )}
-          >
-            <Avatar>
-              <AvatarFallback className="bg-primary text-xs font-semibold uppercase tracking-wide text-primary-foreground">
-                {initials ?? "?"}
-              </AvatarFallback>
-            </Avatar>
-          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Your account"
+                className={cn(
+                  "flex items-center rounded-full p-1 transition-colors md:hidden",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                  youActive ? "bg-white/5" : "hover:bg-white/5",
+                )}
+              >
+                <Avatar>
+                  <AvatarFallback className="bg-primary text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+                    {initials ?? "?"}
+                  </AvatarFallback>
+                </Avatar>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem asChild>
+                <Link href="/profile">
+                  <User aria-hidden="true" />
+                  Profile
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <SignOutMenuItem />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </nav>

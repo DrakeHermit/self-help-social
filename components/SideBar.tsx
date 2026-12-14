@@ -4,6 +4,7 @@ import { Plus, Settings, User } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { SignOutMenuItem } from "@/components/sign-out-menu-item";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,6 +69,8 @@ export const SideBar = ({ name, handle, initials }: SideBarProps) => {
                 <Settings aria-hidden="true" />
                 Settings
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <SignOutMenuItem />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
