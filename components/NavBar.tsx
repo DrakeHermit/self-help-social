@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SignOutMenuItem } from "@/components/sign-out-menu-item";
 import { Input } from "@/components/ui/input";
-import { FEATURES } from "@/lib/flags";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -29,9 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/", icon: Home },
   { label: "Discover", href: "/discover", icon: Compass },
   { label: "Partners", href: "/partners", icon: Users },
-  ...(FEATURES.garden
-    ? [{ label: "Profile", href: "/profile", icon: Sprout }]
-    : []),
+  { label: "Profile", href: "/profile", icon: Sprout },
 ];
 
 const isActivePath = (pathname: string, href: string) => {
@@ -41,13 +38,15 @@ const isActivePath = (pathname: string, href: string) => {
 
 export type NavBarProps = {
   initials?: string;
+  // false for visitors on the public pages; undefined while it's unknown.
+  signedIn?: boolean;
 };
 
 type NavBarViewProps = NavBarProps & {
   pathname: string;
 };
 
-const NavBarView = ({ initials, pathname }: NavBarViewProps) => {
+const NavBarView = ({ initials, signedIn, pathname }: NavBarViewProps) => {
   const youActive = isActivePath(pathname, "/profile");
 
   return (
@@ -127,46 +126,58 @@ const NavBarView = ({ initials, pathname }: NavBarViewProps) => {
             />
           </label>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Your account"
-                className={cn(
-                  "flex items-center rounded-full p-1 transition-colors md:hidden",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-                  youActive ? "bg-white/5" : "hover:bg-white/5",
-                )}
-              >
-                <Avatar>
-                  <AvatarFallback className="bg-primary text-xs font-semibold uppercase tracking-wide text-primary-foreground">
-                    {initials ?? "?"}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem asChild>
-                <Link href="/profile">
-                  <User aria-hidden="true" />
-                  Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <SignOutMenuItem />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {signedIn === false ? (
+            <Button
+              asChild
+              size="sm"
+              className="rounded-full lowercase md:hidden"
+            >
+              <Link href="/auth/login">sign in</Link>
+            </Button>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Your account"
+                  className={cn(
+                    "flex items-center rounded-full p-1 transition-colors md:hidden",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                    youActive ? "bg-white/5" : "hover:bg-white/5",
+                  )}
+                >
+                  <Avatar>
+                    <AvatarFallback className="bg-primary text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+                      {initials ?? "?"}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem asChild>
+                  <Link href="/profile">
+                    <User aria-hidden="true" />
+                    Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <SignOutMenuItem />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
     </nav>
   );
 };
 
-export const NavBar = ({ initials }: NavBarProps) => {
+export const NavBar = ({ initials, signedIn }: NavBarProps) => {
   const pathname = usePathname() ?? "/";
-  return <NavBarView initials={initials} pathname={pathname} />;
+  return (
+    <NavBarView initials={initials} signedIn={signedIn} pathname={pathname} />
+  );
 };
 
-export const NavBarFallback = ({ initials }: NavBarProps) => (
-  <NavBarView initials={initials} pathname="" />
+export const NavBarFallback = ({ initials, signedIn }: NavBarProps) => (
+  <NavBarView initials={initials} signedIn={signedIn} pathname="" />
 );

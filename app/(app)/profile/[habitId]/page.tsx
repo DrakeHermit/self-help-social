@@ -7,9 +7,8 @@ import { HabitJournal } from "@/components/profile/HabitJournal";
 import { HabitSkeleton } from "@/components/profile/HabitSkeleton";
 import { Card } from "@/components/ui/card";
 import { todayISO } from "@/lib/dates";
-import { FEATURES } from "@/lib/flags";
 import { getHabitDetail } from "@/lib/habits";
-import { getCurrentUser } from "@/lib/user";
+import { requireCurrentUser } from "@/lib/user";
 
 type HabitPageProps = {
   params: Promise<{ habitId: string }>;
@@ -17,8 +16,7 @@ type HabitPageProps = {
 
 async function HabitContent({ params }: HabitPageProps) {
   const { habitId } = await params;
-  const user = await getCurrentUser();
-  if (!user) notFound();
+  const user = await requireCurrentUser();
 
   const habit = await getHabitDetail(user.id, habitId);
   if (!habit) notFound();
@@ -82,8 +80,6 @@ async function HabitContent({ params }: HabitPageProps) {
 }
 
 export default function HabitPage({ params }: HabitPageProps) {
-  if (!FEATURES.garden) notFound();
-
   return (
     <Suspense fallback={<HabitSkeleton />}>
       <HabitContent params={params} />
