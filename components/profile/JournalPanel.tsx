@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 
 import { createJournalEntry } from "@/actions/journal";
@@ -22,14 +27,12 @@ export type JournalPanelProps = {
 };
 
 type Draft = { title: string; html: string };
-type Loaded = { draft: Draft; today: string };
 
 const EMPTY_DRAFT: Draft = { title: "", html: "" };
 
-function readDraft(storageKey: string): Draft {
+function parseDraft(raw: string): Draft {
+  if (!raw) return EMPTY_DRAFT;
   try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) return EMPTY_DRAFT;
     const parsed = JSON.parse(raw) as Partial<Draft>;
     return {
       title: typeof parsed.title === "string" ? parsed.title : "",
@@ -40,24 +43,66 @@ function readDraft(storageKey: string): Draft {
   }
 }
 
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function readStoredDraft(storageKey: string): string {
+  try {
+    return window.localStorage.getItem(storageKey) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// The draft lives in localStorage, which only exists in the browser. The
+// server snapshot is null, so the server (and hydration) render the skeleton
+// and the real panel mounts once the browser can read the draft.
 export function JournalPanel({ userId, entries }: JournalPanelProps) {
-  const router = useRouter();
   const storageKey = `journal:entry-draft:${userId}`;
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [title, setTitle] = useState("");
-  const [html, setHtml] = useState("");
+  const stored = useSyncExternalStore(
+    subscribeToStorage,
+    () => readStoredDraft(storageKey),
+    () => null,
+  );
+
+  if (stored === null) {
+    return <div className="h-72 w-full animate-pulse rounded-2xl bg-muted" />;
+  }
+
+  return (
+    <JournalPanelContent
+      key={storageKey}
+      storageKey={storageKey}
+      initialDraft={parseDraft(stored)}
+      entries={entries}
+    />
+  );
+}
+
+type JournalPanelContentProps = {
+  storageKey: string;
+  initialDraft: Draft;
+  entries: JournalEntry[];
+};
+
+function JournalPanelContent({
+  storageKey,
+  initialDraft,
+  entries,
+}: JournalPanelContentProps) {
+  const router = useRouter();
+  const [today] = useState(todayISO);
+  const [title, setTitle] = useState(initialDraft.title);
+  const [html, setHtml] = useState(initialDraft.html);
+  // Only seeds the editor; it remounts with a new value when the draft clears.
+  const [editorSeed, setEditorSeed] = useState(initialDraft.html);
   const [savedLabel, setSavedLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editorKey, setEditorKey] = useState(0);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const draft = readDraft(storageKey);
-    setTitle(draft.title);
-    setHtml(draft.html);
-    setLoaded({ draft, today: todayISO() });
-  }, [storageKey]);
 
   function persist(next: Draft) {
     try {
@@ -95,7 +140,7 @@ export function JournalPanel({ userId, entries }: JournalPanelProps) {
     setTitle("");
     setHtml("");
     setError(null);
-    setLoaded((prev) => (prev ? { ...prev, draft: EMPTY_DRAFT } : prev));
+    setEditorSeed("");
     setEditorKey((key) => key + 1);
   }
 
@@ -114,10 +159,6 @@ export function JournalPanel({ userId, entries }: JournalPanelProps) {
     });
   }
 
-  if (!loaded) {
-    return <div className="h-72 w-full animate-pulse rounded-2xl bg-muted" />;
-  }
-
   return (
     <div className="space-y-6">
       <Card className="rounded-2xl border-border/70 p-5 shadow-sm lg:p-6">
@@ -128,7 +169,7 @@ export function JournalPanel({ userId, entries }: JournalPanelProps) {
           }}
         >
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            {dayHeading(loaded.today, loaded.today)}
+            {dayHeading(today, today)}
           </p>
           <h2 className="mt-1.5 font-serif text-xl tracking-tight text-foreground">
             what&apos;s on your mind?
@@ -153,7 +194,7 @@ export function JournalPanel({ userId, entries }: JournalPanelProps) {
 
           <RichTextEditor
             key={editorKey}
-            value={loaded.draft.html}
+            value={editorSeed}
             onChange={handleContentChange}
             disabled={isPending}
             placeholder="write as much or as little as you like."
@@ -209,7 +250,7 @@ export function JournalPanel({ userId, entries }: JournalPanelProps) {
               <JournalEntryCard
                 key={`${entry.id}:${entry.updatedAt}`}
                 entry={entry}
-                today={loaded.today}
+                today={today}
               />
             ))}
           </ul>

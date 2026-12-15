@@ -45,10 +45,6 @@ const TINTS: Record<string, string> = {
 export const FOLDER_ICON_KEYS = Object.keys(ICONS);
 export const FOLDER_TINT_KEYS = Object.keys(TINTS);
 
-function iconFor(key: string): LucideIcon {
-  return ICONS[key] ?? BookOpen;
-}
-
 function tintFor(key: string): string {
   return TINTS[key] ?? TINTS.terracotta;
 }
@@ -58,7 +54,7 @@ export type HabitFolderCardProps = {
 };
 
 export function HabitFolderCard({ folder }: HabitFolderCardProps) {
-  const Icon = iconFor(folder.icon);
+  const Icon = ICONS[folder.icon] ?? BookOpen;
   const meta = [folder.cadence, folder.target ? `${folder.target}/day` : null]
     .filter(Boolean)
     .join(" · ");
