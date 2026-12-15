@@ -50,15 +50,31 @@ export function HomeFeed({ initialPosts, now, author }: HomeFeedProps) {
             publish();
           }}
         >
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            share with everyone
+          </p>
+          <h2 className="mt-1.5 font-serif text-xl tracking-tight text-foreground">
+            what&apos;s growing today?
+          </h2>
+          <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground">
+            a small win, a slip, or something you noticed. a sentence is plenty.
+          </p>
+
           <RichTextEditor
             key={editorKey}
             onChange={setHtml}
             disabled={!author}
-            placeholder="what's on your mind today?"
+            placeholder="start writing…"
             aria-label="Write a post"
+            className="mt-4"
             contentClassName="min-h-[7rem]"
           />
-          <div className="mt-3 flex items-center justify-end gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="mr-auto font-mono text-[10px] lowercase text-muted-foreground">
+              {author
+                ? "posts here are public, anyone can read them"
+                : "anyone can read the feed, sign in to join in"}
+            </span>
             {author ? (
               <Button
                 type="submit"
