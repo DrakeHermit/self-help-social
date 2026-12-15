@@ -20,7 +20,8 @@ export type NewHabitFolderInput = Pick<
 >;
 
 export type NewHabitFolderProps = {
-  onCreate: (input: NewHabitFolderInput) => void;
+  // Resolves to an error message to show, or null once the habit is saved.
+  onCreate: (input: NewHabitFolderInput) => Promise<string | null>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -47,6 +48,8 @@ export function NewHabitFolder({
   const [target, setTarget] = useState("");
   const [goal, setGoal] = useState("");
   const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   function reset() {
     setName("");
     setIcon(FOLDER_ICON_KEYS[0]);
@@ -55,6 +58,7 @@ export function NewHabitFolder({
     setTarget("");
     setGoal("");
     setDescriptionOpen(false);
+    setError(null);
   }
 
   function close() {
@@ -62,11 +66,13 @@ export function NewHabitFolder({
     onOpenChange(false);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) return;
-    onCreate({
+    if (!trimmed || submitting) return;
+    setError(null);
+    setSubmitting(true);
+    const message = await onCreate({
       name: trimmed,
       goal: goal.trim() || null,
       icon,
@@ -74,6 +80,11 @@ export function NewHabitFolder({
       cadence,
       target: target ? Number(target) : null,
     });
+    setSubmitting(false);
+    if (message) {
+      setError(message);
+      return;
+    }
     close();
   }
 
@@ -241,6 +252,12 @@ export function NewHabitFolder({
         </div>
       </div>
 
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+
       <div className="mt-auto flex gap-2 pt-1">
         <Button
           type="button"
@@ -250,8 +267,12 @@ export function NewHabitFolder({
         >
           cancel
         </Button>
-        <Button type="submit" className="flex-1 rounded-full lowercase">
-          plant it
+        <Button
+          type="submit"
+          disabled={submitting}
+          className="flex-1 rounded-full lowercase"
+        >
+          {submitting ? "planting…" : "plant it"}
         </Button>
       </div>
     </form>

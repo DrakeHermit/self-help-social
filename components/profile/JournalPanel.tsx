@@ -148,7 +148,11 @@ function JournalPanelContent({
     setError(null);
     startTransition(async () => {
       try {
-        await createJournalEntry(title, html);
+        const result = await createJournalEntry(title, html);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
         resetComposer();
         router.refresh();
       } catch (cause) {

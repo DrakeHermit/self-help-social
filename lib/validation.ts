@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { UserError } from "@/lib/action-result";
 import { isValidISODate } from "@/lib/dates";
 import {
   DESCRIPTION_MAX,
@@ -17,7 +18,7 @@ export function parseInput<T extends z.ZodType>(
   input: unknown,
 ): z.output<T> {
   const result = schema.safeParse(input);
-  if (!result.success) throw new Error(result.error.issues[0].message);
+  if (!result.success) throw new UserError(result.error.issues[0].message);
   return result.data;
 }
 

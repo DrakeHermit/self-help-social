@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { RichTextView } from "@/components/ui/rich-text-view";
+import { type ActionResult } from "@/lib/action-result";
 import { dayHeading, toISODate } from "@/lib/dates";
 import { type JournalEntry } from "@/lib/journal";
 import { JOURNAL_TITLE_MAX } from "@/lib/limits";
@@ -36,11 +37,15 @@ export function JournalEntryCard({ entry, today }: JournalEntryCardProps) {
     new Date(entry.updatedAt).getTime() - new Date(entry.createdAt).getTime() >
     EDITED_THRESHOLD_MS;
 
-  function run(action: () => Promise<void>, fallback: string) {
+  function run(action: () => Promise<ActionResult>, fallback: string) {
     setError(null);
     startTransition(async () => {
       try {
-        await action();
+        const result = await action();
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
         setEditing(false);
         setConfirmingDelete(false);
         router.refresh();
