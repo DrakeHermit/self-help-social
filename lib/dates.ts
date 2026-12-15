@@ -66,6 +66,22 @@ export function relativeDayLabel(iso: string, today: string): string {
   return `${diff} days ago`;
 }
 
+// Short "how long ago" label for feeds. `now` is passed in so server and client
+// render the same text.
+export function timeAgoLabel(iso: string, now: string): string {
+  const minutes = Math.floor(
+    (new Date(now).getTime() - new Date(iso).getTime()) / 60_000,
+  );
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  const date = new Date(iso);
+  return `${MONTH_NAMES_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}`;
+}
+
 export function dayHeading(iso: string, today: string): string {
   const diff = dayNumber(today) - dayNumber(iso);
   if (diff === 0) return "today";
