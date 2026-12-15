@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { RichTextView } from "@/components/ui/rich-text-view";
+import { type ActionResult } from "@/lib/action-result";
 import { dayHeading } from "@/lib/dates";
 import { type HabitNote } from "@/lib/habits";
 import { noteToEditorHtml } from "@/lib/rich-text";
@@ -130,7 +131,11 @@ function DayComposer({
     setError(null);
     startTransition(async () => {
       try {
-        await addHabitNote(habitId, date, value);
+        const result = await addHabitNote(habitId, date, value);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
         setText("");
         setEditorKey((key) => key + 1);
         onSaved();
@@ -209,11 +214,15 @@ function EntryCard({ entry, today, highlighted, onChanged }: EntryCardProps) {
 
   const changed = text !== initialHtml;
 
-  function run(action: () => Promise<void>, fallback: string) {
+  function run(action: () => Promise<ActionResult>, fallback: string) {
     setError(null);
     startTransition(async () => {
       try {
-        await action();
+        const result = await action();
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
         onChanged();
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : fallback);

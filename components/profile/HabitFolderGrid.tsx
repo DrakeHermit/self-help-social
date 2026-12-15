@@ -17,11 +17,18 @@ export function HabitFolderGrid({ folders }: HabitFolderGridProps) {
   const [isPending, startTransition] = useTransition();
   const [composing, setComposing] = useState(false);
 
-  function handleCreate(input: NewHabitFolderInput) {
-    startTransition(async () => {
-      await createHabit(input.name, input.goal);
-      router.refresh();
-    });
+  // Resolves to an error message to show in the form, or null on success.
+  async function handleCreate(
+    input: NewHabitFolderInput,
+  ): Promise<string | null> {
+    try {
+      const result = await createHabit(input.name, input.goal);
+      if (!result.ok) return result.error;
+    } catch {
+      return "That didn't save. Try again?";
+    }
+    startTransition(() => router.refresh());
+    return null;
   }
 
   return (

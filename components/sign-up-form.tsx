@@ -41,7 +41,11 @@ export function SignUpForm({
     }
 
     try {
-      await signUp(name, email, password);
+      const result = await signUp(name, email, password);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       router.push("/auth/sign-up-success");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");

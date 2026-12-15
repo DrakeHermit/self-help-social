@@ -33,7 +33,11 @@ export function LoginForm({
     setError(null);
 
     try {
-      await login(email, password);
+      const result = await login(email, password);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       router.push("/profile");
     } catch (error) {
       setError(error instanceof Error ? error.message : "An error occurred");
