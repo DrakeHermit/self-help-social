@@ -72,6 +72,7 @@ async function HabitContent({ params }: HabitPageProps) {
         <HabitJournal
           habitId={habit.id}
           notes={habit.notes}
+          loggedDates={habit.loggedDates}
           today={todayISO()}
         />
       </div>

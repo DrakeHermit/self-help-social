@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home, Sprout, Users } from "lucide-react";
+import { Compass, Home, Plus, Sprout, Users } from "lucide-react";
+import type { ComponentProps } from "react";
 import type { LucideIcon } from "lucide-react";
 
+import { QuickCheckIn } from "@/components/check-in/QuickCheckIn";
 import { cn } from "@/lib/utils";
 
 type MobileNavItem = {
@@ -27,9 +29,55 @@ const isActivePath = (pathname: string, href: string) => {
 
 type MobileNavViewProps = {
   pathname: string;
+  // false for visitors; undefined while it's unknown (Suspense fallback).
+  signedIn?: boolean;
 };
 
-const MobileNavView = ({ pathname }: MobileNavViewProps) => {
+const ITEM_CLASS =
+  "flex flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-inset";
+
+// Receives the trigger props from the dialog (`asChild`), so it must spread them.
+const CheckInButton = (props: ComponentProps<"button">) => (
+  <button
+    type="button"
+    {...props}
+    className={cn(ITEM_CLASS, "text-primary disabled:opacity-50")}
+  >
+    <Plus className="h-5 w-5 stroke-[2.25]" aria-hidden="true" />
+    <span>Check in</span>
+  </button>
+);
+
+const MobileNavView = ({ pathname, signedIn }: MobileNavViewProps) => {
+  const showCheckIn = signedIn !== false;
+  const columns = MOBILE_NAV_ITEMS.length + (showCheckIn ? 1 : 0);
+  const [before, after] = [
+    MOBILE_NAV_ITEMS.slice(0, 2),
+    MOBILE_NAV_ITEMS.slice(2),
+  ];
+
+  const renderItem = ({ label, href, icon: Icon }: MobileNavItem) => {
+    const active = isActivePath(pathname, href);
+    return (
+      <li key={href} className="flex">
+        <Link
+          href={href}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            ITEM_CLASS,
+            active ? "text-primary" : "text-[#9a8a78] hover:text-[#f5ece0]",
+          )}
+        >
+          <Icon
+            className={cn("h-5 w-5", active ? "stroke-[2.25]" : "stroke-[1.75]")}
+            aria-hidden="true"
+          />
+          <span>{label}</span>
+        </Link>
+      </li>
+    );
+  };
+
   return (
     <nav
       aria-label="Primary"
@@ -37,45 +85,29 @@ const MobileNavView = ({ pathname }: MobileNavViewProps) => {
     >
       <ul
         className="grid h-16 items-stretch"
-        style={{
-          gridTemplateColumns: `repeat(${MOBILE_NAV_ITEMS.length}, minmax(0, 1fr))`,
-        }}
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
       >
-        {MOBILE_NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-          const active = isActivePath(pathname, href);
-          return (
-            <li key={href} className="flex">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-inset",
-                  active
-                    ? "text-primary"
-                    : "text-[#9a8a78] hover:text-[#f5ece0]",
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "h-5 w-5",
-                    active ? "stroke-[2.25]" : "stroke-[1.75]",
-                  )}
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </Link>
-            </li>
-          );
-        })}
+        {before.map(renderItem)}
+        {showCheckIn ? (
+          <li className="flex">
+            {signedIn ? (
+              <QuickCheckIn>
+                <CheckInButton />
+              </QuickCheckIn>
+            ) : (
+              <CheckInButton disabled />
+            )}
+          </li>
+        ) : null}
+        {after.map(renderItem)}
       </ul>
     </nav>
   );
 };
 
-export const MobileNav = () => {
+export const MobileNav = ({ signedIn }: { signedIn?: boolean }) => {
   const pathname = usePathname() ?? "/";
-  return <MobileNavView pathname={pathname} />;
+  return <MobileNavView pathname={pathname} signedIn={signedIn} />;
 };
 
 export const MobileNavFallback = () => <MobileNavView pathname="" />;
