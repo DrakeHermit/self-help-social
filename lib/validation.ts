@@ -63,6 +63,26 @@ export const addHabitNoteSchema = z.object({
   note: noteText("Write something first."),
 });
 
+// A check-in is "done" and/or a note; the note is optional, so an empty editor
+// becomes null rather than an error.
+export const checkInSchema = z
+  .object({
+    habitId: id,
+    done: z.boolean(),
+    note: z
+      .string()
+      .max(NOTE_MAX * 4, `Keep entries under ${NOTE_MAX} characters.`)
+      .transform((html) => sanitizeNoteHtml(html))
+      .refine(
+        (html) => htmlToText(html).length <= NOTE_MAX,
+        `Keep entries under ${NOTE_MAX} characters.`,
+      )
+      .transform((html) => (htmlToText(html).length > 0 ? html : null)),
+  })
+  .refine((input) => input.done || input.note !== null, {
+    message: "Tick it as done or write a note.",
+  });
+
 export const updateHabitNoteSchema = z.object({
   entryId: id,
   note: noteText("An entry can't be empty. Delete it instead?"),

@@ -19,17 +19,25 @@ import { cn } from "@/lib/utils";
 export type HabitJournalProps = {
   habitId: string;
   notes: HabitNote[];
+  // Days the habit was ticked off, with or without a note.
+  loggedDates: string[];
   today: string;
 };
 
-export function HabitJournal({ habitId, notes, today }: HabitJournalProps) {
+export function HabitJournal({
+  habitId,
+  notes,
+  loggedDates,
+  today,
+}: HabitJournalProps) {
   const router = useRouter();
   const [selected, setSelected] = useState(today);
   const [filtered, setFiltered] = useState(false);
 
+  // Days with a note or a plain check-in both show on the calendar.
   const writtenDates = useMemo(
-    () => new Set(notes.map((entry) => entry.date)),
-    [notes],
+    () => new Set([...notes.map((entry) => entry.date), ...loggedDates]),
+    [notes, loggedDates],
   );
   const visibleNotes = filtered
     ? notes.filter((entry) => entry.date === selected)

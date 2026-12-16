@@ -23,6 +23,11 @@ async function SideBarWithUser() {
   );
 }
 
+async function MobileNavWithUser() {
+  const user = await getCurrentUser();
+  return <MobileNav signedIn={!!user} />;
+}
+
 export default function AppLayout({
   children,
 }: Readonly<{
@@ -40,7 +45,7 @@ export default function AppLayout({
         <MainContent>{children}</MainContent>
       </div>
       <Suspense fallback={<MobileNavFallback />}>
-        <MobileNav />
+        <MobileNavWithUser />
       </Suspense>
     </div>
   );

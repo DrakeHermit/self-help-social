@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Plus, Settings, User } from "lucide-react";
 
+import { QuickCheckIn } from "@/components/check-in/QuickCheckIn";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { SignOutMenuItem } from "@/components/sign-out-menu-item";
@@ -26,12 +27,24 @@ export type SideBarProps = {
 export const SideBar = ({ name, handle, initials, signedIn }: SideBarProps) => {
   return (
     <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 flex-col border-r border-white/5 bg-[#2a221b] text-[#f1e7d9] md:flex">
-      <div className="p-4">
-        <Button className="w-full rounded-full lowercase">
-          <Plus strokeWidth={2.5} aria-hidden="true" />
-          quick check-in
-        </Button>
-      </div>
+      {signedIn === false ? null : (
+        <div className="p-4">
+          {signedIn ? (
+            <QuickCheckIn>
+              <Button className="w-full rounded-full lowercase">
+                <Plus strokeWidth={2.5} aria-hidden="true" />
+                quick check-in
+              </Button>
+            </QuickCheckIn>
+          ) : (
+            // Still working out who's signed in (Suspense fallback).
+            <Button className="w-full rounded-full lowercase" disabled>
+              <Plus strokeWidth={2.5} aria-hidden="true" />
+              quick check-in
+            </Button>
+          )}
+        </div>
+      )}
 
       <div className="flex-1" />
 
