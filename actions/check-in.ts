@@ -8,7 +8,7 @@ import {
   recordCheckIn,
   type CheckInOption,
 } from "@/lib/check-in";
-import { todayISO } from "@/lib/dates";
+import { getToday } from "@/lib/timezone";
 import { getCurrentUser } from "@/lib/user";
 import { checkInSchema, parseInput } from "@/lib/validation";
 
@@ -23,7 +23,7 @@ export async function loadCheckInOptions(): Promise<
 > {
   return runAction(async () => {
     const user = await requireUser();
-    return listCheckInOptions(user.id, todayISO());
+    return listCheckInOptions(user.id, await getToday());
   });
 }
 
@@ -36,7 +36,7 @@ export async function checkIn(
     const user = await requireUser();
     const input = parseInput(checkInSchema, { habitId, done, note });
 
-    await recordCheckIn(user.id, input, todayISO());
+    await recordCheckIn(user.id, input, await getToday());
 
     revalidatePath("/profile");
     revalidatePath(`/profile/${input.habitId}`);

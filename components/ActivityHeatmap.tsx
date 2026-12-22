@@ -1,18 +1,17 @@
-import { connection } from "next/server";
-
 import ActivityHeatmapGrid from "@/components/ActivityHeatmapGrid";
 import { Card } from "@/components/ui/card";
 import { getDailyEntryCounts } from "@/lib/habits";
 import { generateHeatmapGrid, getMonthLabels } from "@/lib/heatmap";
+import { getTimeZone, getToday } from "@/lib/timezone";
 
 type ActivityHeatmapProps = {
   userId: string;
 };
 
 const ActivityHeatmap = async ({ userId }: ActivityHeatmapProps) => {
-  await connection();
-  const year = new Date().getFullYear();
-  const counts = await getDailyEntryCounts(userId, year);
+  const [today, timeZone] = await Promise.all([getToday(), getTimeZone()]);
+  const year = Number(today.slice(0, 4));
+  const counts = await getDailyEntryCounts(userId, timeZone);
   const weeks = generateHeatmapGrid(year, counts);
   const monthLabels = getMonthLabels(weeks);
 
@@ -31,7 +30,11 @@ const ActivityHeatmap = async ({ userId }: ActivityHeatmapProps) => {
       </h2>
 
       <div className="mt-5 lg:px-0">
-        <ActivityHeatmapGrid weeks={weeks} monthLabels={monthLabels} />
+        <ActivityHeatmapGrid
+          weeks={weeks}
+          monthLabels={monthLabels}
+          today={today}
+        />
       </div>
     </Card>
   );

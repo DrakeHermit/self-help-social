@@ -45,8 +45,33 @@ export function parseISODate(iso: string): Date {
   return new Date(year, month - 1, day);
 }
 
+// Today in the timezone this code runs in, so only use it in the browser. On
+// the server use getToday() from lib/timezone, which knows the user's timezone.
 export function todayISO(): string {
   return toISODate(new Date());
+}
+
+export const TIMEZONE_COOKIE = "timezone";
+
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The calendar date (YYYY-MM-DD) a moment falls on in the given timezone.
+export function dateInTimeZone(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 export function dayNumber(iso: string): number {

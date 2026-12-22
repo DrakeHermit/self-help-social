@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { dayNumber } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   countToLevel,
@@ -37,13 +38,6 @@ function formatDate(iso: string): string {
   return `${MONTH_NAMES[month - 1]} ${day}, ${year}`;
 }
 
-function todayISO(): string {
-  const d = new Date();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-}
-
 function computeStats(weeks: GridCell[][]): {
   activeDays: number;
   longestStreak: number;
@@ -60,14 +54,14 @@ function computeStats(weeks: GridCell[][]): {
   const sorted = [...active].sort();
   let previous: number | null = null;
   for (const iso of sorted) {
-    const time = new Date(`${iso}T00:00:00`).getTime();
-    if (previous !== null && time - previous === 86_400_000) {
+    const day = dayNumber(iso);
+    if (previous !== null && day - previous === 1) {
       run += 1;
     } else {
       run = 1;
     }
     longestStreak = Math.max(longestStreak, run);
-    previous = time;
+    previous = day;
   }
 
   return { activeDays: active.size, longestStreak };
@@ -76,13 +70,17 @@ function computeStats(weeks: GridCell[][]): {
 type Props = {
   weeks: GridCell[][];
   monthLabels: string[];
+  today: string;
 };
 
-export default function ActivityHeatmapGrid({ weeks, monthLabels }: Props) {
+export default function ActivityHeatmapGrid({
+  weeks,
+  monthLabels,
+  today,
+}: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const { activeDays, longestStreak } = computeStats(weeks);
-  const today = todayISO();
 
   useIsomorphicLayoutEffect(() => {
     const container = scrollRef.current;

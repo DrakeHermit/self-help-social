@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { and, asc, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 
 import {
   FOLDER_TINT_KEYS,
@@ -8,7 +8,7 @@ import {
 import { type ProfileStatsProps } from "@/components/profile/ProfileStats";
 import { withRLS } from "@/lib/db";
 import { habitEntries, habits, journalEntries } from "@/lib/db/schema";
-import { dayNumber, relativeDayLabel, toISODate } from "@/lib/dates";
+import { dateInTimeZone, dayNumber, relativeDayLabel } from "@/lib/dates";
 import { type NoteFormat } from "@/lib/rich-text";
 import { sanitizeNoteHtml } from "@/lib/sanitize";
 
@@ -37,12 +37,8 @@ function tintForId(id: string): string {
   return FOLDER_TINT_KEYS[hash % FOLDER_TINT_KEYS.length];
 }
 
-function daysInYear(year: number): number {
-  return new Date(year, 1, 29).getMonth() === 1 ? 366 : 365;
-}
-
 export const getHabitFolders = cache(
-  async (userId: string): Promise<HabitFolder[]> => {
+  async (userId: string, today: string): Promise<HabitFolder[]> => {
     const rows = await withRLS({ sub: userId }, (tx) =>
       tx
         .select({
@@ -67,8 +63,6 @@ export const getHabitFolders = cache(
         .orderBy(asc(habits.createdAt)),
     );
 
-    const today = toISODate(new Date());
-
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
@@ -86,9 +80,9 @@ export const getHabitFolders = cache(
 );
 
 // One point per completed habit per day, plus one point for any day with at
-// least one journal entry.
+// least one journal entry. Covers every year, since streaks can span them.
 export const getDailyEntryCounts = cache(
-  async (userId: string, year: number): Promise<Map<string, number>> => {
+  async (userId: string, timeZone: string): Promise<Map<string, number>> => {
     const [habitRows, journalRows] = await withRLS(
       { sub: userId },
       async (tx) => [
@@ -102,32 +96,21 @@ export const getDailyEntryCounts = cache(
           .from(habitEntries)
           .innerJoin(habits, eq(habitEntries.habitId, habits.id))
           .where(
-            and(
-              eq(habits.userId, userId),
-              eq(habitEntries.completed, true),
-              gte(habitEntries.date, `${year}-01-01`),
-              lte(habitEntries.date, `${year}-12-31`),
-            ),
+            and(eq(habits.userId, userId), eq(habitEntries.completed, true)),
           )
           .groupBy(habitEntries.date),
         await tx
           .select({ createdAt: journalEntries.createdAt })
           .from(journalEntries)
-          .where(
-            and(
-              eq(journalEntries.userId, userId),
-              gte(journalEntries.createdAt, new Date(year, 0, 1)),
-              lt(journalEntries.createdAt, new Date(year + 1, 0, 1)),
-            ),
-          ),
+          .where(eq(journalEntries.userId, userId)),
       ] as const,
     );
 
     const counts = new Map(habitRows.map((row) => [row.date, row.count]));
 
-    // Bucketed in JS so the day matches the local date shown on journal cards.
+    // Bucketed in the user's timezone so the day matches the journal cards.
     const journalDays = new Set(
-      journalRows.map((row) => toISODate(row.createdAt)),
+      journalRows.map((row) => dateInTimeZone(row.createdAt, timeZone)),
     );
     for (const day of journalDays) {
       counts.set(day, (counts.get(day) ?? 0) + 1);
@@ -140,7 +123,8 @@ export const getDailyEntryCounts = cache(
 export type HabitNote = {
   id: string;
   date: string;
-  note: string;
+  // null for a plain check-in that was ticked off without writing anything.
+  note: string | null;
   format: NoteFormat;
 };
 
@@ -151,14 +135,17 @@ export type HabitDetail = {
   icon: string;
   tint: string;
   notes: HabitNote[];
-  loggedDates: string[];
   entryCount: number;
   currentStreak: number;
   longestStreak: number;
 };
 
 export const getHabitDetail = cache(
-  async (userId: string, habitId: string): Promise<HabitDetail | null> => {
+  async (
+    userId: string,
+    habitId: string,
+    today: string,
+  ): Promise<HabitDetail | null> => {
     const found = await withRLS({ sub: userId }, async (tx) => {
       const [habit] = await tx
         .select({
@@ -193,12 +180,12 @@ export const getHabitDetail = cache(
     const notes: HabitNote[] = [];
     const logged = new Set<string>();
     for (const entry of entries) {
-      const raw = entry.note?.trim();
-      if (raw) {
+      const raw = entry.note?.trim() || null;
+      if (raw || entry.completed) {
         // Sanitize again on read: rows can also be written straight through
         // the Supabase API, which skips the server action.
         const note =
-          entry.noteFormat === "html" ? sanitizeNoteHtml(raw) : raw;
+          raw && entry.noteFormat === "html" ? sanitizeNoteHtml(raw) : raw;
         notes.push({
           id: entry.id,
           date: entry.date,
@@ -208,9 +195,8 @@ export const getHabitDetail = cache(
       }
       if (entry.completed) logged.add(entry.date);
     }
-    const loggedDates = [...logged];
 
-    const { current, longest } = streaks(loggedDates);
+    const { current, longest } = streaks([...logged], today);
 
     return {
       id: habit.id,
@@ -219,15 +205,17 @@ export const getHabitDetail = cache(
       icon: iconForName(habit.name),
       tint: tintForId(habit.id),
       notes,
-      loggedDates,
-      entryCount: loggedDates.length,
+      entryCount: logged.size,
       currentStreak: current,
       longestStreak: longest,
     };
   },
 );
 
-function streaks(activeDays: string[]): {
+function streaks(
+  activeDays: string[],
+  today: string,
+): {
   current: number;
   longest: number;
 } {
@@ -241,30 +229,30 @@ function streaks(activeDays: string[]): {
     longest = Math.max(longest, run);
   }
 
-  const today = dayNumber(toISODate(new Date()));
   const last = days[days.length - 1];
-  const current = today - last <= 1 ? run : 0;
+  const current = dayNumber(today) - last <= 1 ? run : 0;
 
   return { current, longest };
 }
 
+// Streaks look at all history so they carry over New Year; "active days" is
+// about the current year only.
 export const getHabitStats = cache(
-  async (userId: string, year: number): Promise<ProfileStatsProps> => {
-    const counts = await getDailyEntryCounts(userId, year);
+  async (
+    userId: string,
+    today: string,
+    timeZone: string,
+  ): Promise<ProfileStatsProps> => {
+    const counts = await getDailyEntryCounts(userId, timeZone);
     const active = [...counts.keys()];
-    const { current, longest } = streaks(active);
-
-    const now = new Date();
-    const elapsed =
-      now.getFullYear() === year
-        ? dayNumber(toISODate(now)) - dayNumber(`${year}-01-01`) + 1
-        : daysInYear(year);
+    const { current, longest } = streaks(active, today);
+    const year = today.slice(0, 4);
 
     return {
       currentStreak: current,
       longestStreak: longest,
-      activeDays: active.length,
-      totalDays: elapsed,
+      activeDays: active.filter((date) => date.startsWith(year)).length,
+      totalDays: dayNumber(today) - dayNumber(`${year}-01-01`) + 1,
       heldBy: 0,
     };
   },
