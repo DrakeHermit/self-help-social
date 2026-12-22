@@ -56,9 +56,6 @@ function readStoredDraft(storageKey: string): string {
   }
 }
 
-// The draft lives in localStorage, which only exists in the browser. The
-// server snapshot is null, so the server (and hydration) render the skeleton
-// and the real panel mounts once the browser can read the draft.
 export function JournalPanel({ userId, entries }: JournalPanelProps) {
   const storageKey = `journal:entry-draft:${userId}`;
   const stored = useSyncExternalStore(
@@ -96,7 +93,6 @@ function JournalPanelContent({
   const [today] = useState(todayISO);
   const [title, setTitle] = useState(initialDraft.title);
   const [html, setHtml] = useState(initialDraft.html);
-  // Only seeds the editor; it remounts with a new value when the draft clears.
   const [editorSeed, setEditorSeed] = useState(initialDraft.html);
   const [savedLabel, setSavedLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

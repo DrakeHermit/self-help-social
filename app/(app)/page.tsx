@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
+import { HomeAside, HomeAsideSkeleton } from "@/components/home/HomeAside";
 import { HomeFeed } from "@/components/home/HomeFeed";
+import { RightAside } from "@/components/RightAside";
 import { getGlobalPosts } from "@/lib/posts";
 import { getCurrentUser } from "@/lib/user";
 
@@ -37,11 +39,18 @@ function HomeFeedSkeleton() {
 
 export default function Home() {
   return (
-    <div className="w-full px-2 pb-12 pt-4 sm:px-3 lg:pt-6">
-      <h1 className="sr-only">Home</h1>
-      <Suspense fallback={<HomeFeedSkeleton />}>
-        <HomeFeedLoader />
-      </Suspense>
+    <div className="flex w-full justify-center gap-6 px-2 pb-12 pt-4 sm:px-3 lg:pt-6">
+      <div className="w-full min-w-0 max-w-6xl">
+        <h1 className="sr-only">Home</h1>
+        <Suspense fallback={<HomeFeedSkeleton />}>
+          <HomeFeedLoader />
+        </Suspense>
+      </div>
+      <RightAside>
+        <Suspense fallback={<HomeAsideSkeleton />}>
+          <HomeAside />
+        </Suspense>
+      </RightAside>
     </div>
   );
 }

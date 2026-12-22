@@ -1,12 +1,14 @@
-export const RightAside = () => {
+type Props = {
+  children?: React.ReactNode;
+};
+
+export const RightAside = ({ children }: Props) => {
   return (
     <aside
-      aria-label="Right sidebar"
-      className="sticky top-16 hidden h-[calc(100vh-4rem)] w-72 shrink-0 flex-col lg:flex"
+      aria-label="Your day"
+      className="sticky top-[5.5rem] hidden max-h-[calc(100vh-7rem)] w-72 shrink-0 self-start overflow-y-auto xl:block 2xl:w-96"
     >
-      <div className="p-4">
-        <h2 className="text-lg font-semibold">Right Sidebar</h2>
-      </div>
+      {children}
     </aside>
   );
 };
