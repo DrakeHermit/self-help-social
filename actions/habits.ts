@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 import { runAction, UserError, type ActionResult } from "@/lib/action-result";
 import { withRLS, type RLSTransaction } from "@/lib/db";
 import { habitEntries, habits } from "@/lib/db/schema";
-import { dayNumber, todayISO } from "@/lib/dates";
+import { dayNumber } from "@/lib/dates";
+import { getToday } from "@/lib/timezone";
 import { getCurrentUser } from "@/lib/user";
 import {
   addHabitNoteSchema,
@@ -95,7 +96,7 @@ export async function addHabitNote(
     const user = await requireUser();
     const input = parseInput(addHabitNoteSchema, { habitId, date, note });
 
-    if (dayNumber(input.date) > dayNumber(todayISO())) {
+    if (dayNumber(input.date) > dayNumber(await getToday())) {
       throw new UserError("You can't write ahead of today.");
     }
 

@@ -19,32 +19,26 @@ import { cn } from "@/lib/utils";
 export type HabitJournalProps = {
   habitId: string;
   notes: HabitNote[];
-  // Days the habit was ticked off, with or without a note.
-  loggedDates: string[];
   today: string;
 };
 
-export function HabitJournal({
-  habitId,
-  notes,
-  loggedDates,
-  today,
-}: HabitJournalProps) {
+export function HabitJournal({ habitId, notes, today }: HabitJournalProps) {
   const router = useRouter();
-  const [selected, setSelected] = useState(today);
+  // Follows `today` until the user picks a day themselves.
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked ?? today;
   const [filtered, setFiltered] = useState(false);
 
-  // Days with a note or a plain check-in both show on the calendar.
   const writtenDates = useMemo(
-    () => new Set([...notes.map((entry) => entry.date), ...loggedDates]),
-    [notes, loggedDates],
+    () => new Set(notes.map((entry) => entry.date)),
+    [notes],
   );
   const visibleNotes = filtered
     ? notes.filter((entry) => entry.date === selected)
     : notes;
 
   function selectDay(date: string) {
-    setSelected(date);
+    setPicked(date);
     setFiltered(true);
   }
 
@@ -102,6 +96,7 @@ export function HabitJournal({
 
       <Card className="h-fit rounded-2xl border-border/70 p-4 shadow-sm lg:sticky lg:top-6">
         <HabitCalendar
+          key={today.slice(0, 7)}
           writtenDates={writtenDates}
           selected={selected}
           today={today}
@@ -215,7 +210,7 @@ type EntryCardProps = {
 function EntryCard({ entry, today, highlighted, onChanged }: EntryCardProps) {
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const initialHtml = noteToEditorHtml(entry.note, entry.format);
+  const initialHtml = noteToEditorHtml(entry.note ?? "", entry.format);
   const [text, setText] = useState(initialHtml);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -306,7 +301,7 @@ function EntryCard({ entry, today, highlighted, onChanged }: EntryCardProps) {
               size="icon"
               disabled={isPending}
               onClick={() => setEditing(true)}
-              aria-label="Edit entry"
+              aria-label={entry.note ? "Edit entry" : "Add a note"}
               className="size-8 rounded-full text-muted-foreground hover:text-foreground"
             >
               <Pencil className="size-3.5" aria-hidden />
@@ -372,12 +367,16 @@ function EntryCard({ entry, today, highlighted, onChanged }: EntryCardProps) {
             </Button>
           </div>
         </form>
-      ) : (
+      ) : entry.note ? (
         <RichTextView
           note={entry.note}
           format={entry.format}
           className="mt-1.5"
         />
+      ) : (
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          checked in, no note
+        </p>
       )}
 
       {error ? (

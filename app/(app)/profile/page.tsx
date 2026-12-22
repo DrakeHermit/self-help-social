@@ -4,6 +4,7 @@ import { ProfileSkeleton } from "@/components/profile/ProfileSkeleton";
 import { ProfileView } from "@/components/profile/ProfileView";
 import { getHabitFolders, getHabitStats } from "@/lib/habits";
 import { getJournalEntries } from "@/lib/journal";
+import { getTimeZone, getToday } from "@/lib/timezone";
 import { requireCurrentUser } from "@/lib/user";
 
 const BIO = "trying to read more, scroll less. one small thing a day.";
@@ -11,9 +12,11 @@ const BIO = "trying to read more, scroll less. one small thing a day.";
 async function ProfileContent() {
   const user = await requireCurrentUser();
 
+  const [today, timeZone] = await Promise.all([getToday(), getTimeZone()]);
+
   const [folders, stats, journalEntries] = await Promise.all([
-    getHabitFolders(user.id),
-    getHabitStats(user.id, new Date().getFullYear()),
+    getHabitFolders(user.id, today),
+    getHabitStats(user.id, today, timeZone),
     getJournalEntries(user.id),
   ]);
 

@@ -6,8 +6,8 @@ import { ArrowLeft } from "lucide-react";
 import { HabitJournal } from "@/components/profile/HabitJournal";
 import { HabitSkeleton } from "@/components/profile/HabitSkeleton";
 import { Card } from "@/components/ui/card";
-import { todayISO } from "@/lib/dates";
 import { getHabitDetail } from "@/lib/habits";
+import { getToday } from "@/lib/timezone";
 import { requireCurrentUser } from "@/lib/user";
 
 type HabitPageProps = {
@@ -18,7 +18,8 @@ async function HabitContent({ params }: HabitPageProps) {
   const { habitId } = await params;
   const user = await requireCurrentUser();
 
-  const habit = await getHabitDetail(user.id, habitId);
+  const today = await getToday();
+  const habit = await getHabitDetail(user.id, habitId, today);
   if (!habit) notFound();
 
   const stats = [
@@ -72,8 +73,7 @@ async function HabitContent({ params }: HabitPageProps) {
         <HabitJournal
           habitId={habit.id}
           notes={habit.notes}
-          loggedDates={habit.loggedDates}
-          today={todayISO()}
+          today={today}
         />
       </div>
     </div>
