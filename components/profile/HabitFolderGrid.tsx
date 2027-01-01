@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { createHabit } from "@/actions/habits";
 import { cn } from "@/lib/utils";
 import { HabitFolderCard, type HabitFolder } from "./HabitFolderCard";
-import { NewHabitFolder, type NewHabitFolderInput } from "./NewHabitFolder";
+import { type HabitFormValues } from "./HabitForm";
+import { NewHabitFolder } from "./NewHabitFolder";
 
 export type HabitFolderGridProps = {
   folders: HabitFolder[];
@@ -18,11 +19,9 @@ export function HabitFolderGrid({ folders }: HabitFolderGridProps) {
   const [composing, setComposing] = useState(false);
 
   // Resolves to an error message to show in the form, or null on success.
-  async function handleCreate(
-    input: NewHabitFolderInput,
-  ): Promise<string | null> {
+  async function handleCreate(values: HabitFormValues): Promise<string | null> {
     try {
-      const result = await createHabit(input.name, input.goal);
+      const result = await createHabit(values);
       if (!result.ok) return result.error;
     } catch {
       return "That didn't save. Try again?";

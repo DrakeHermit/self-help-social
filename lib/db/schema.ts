@@ -2,6 +2,9 @@ import { pgTable, pgSchema, uuid, text, timestamp, date, boolean, pgPolicy, inde
 import { authenticatedRole } from "drizzle-orm/supabase";
 import { sql } from "drizzle-orm";
 
+// Relative, because drizzle-kit loads this file without the "@/" alias.
+import { HABIT_ICONS, HABIT_TINTS } from "../habit-looks";
+
 const authSchema = pgSchema('auth');
 
 export const authUsers = authSchema.table('users', {
@@ -42,6 +45,9 @@ export const habits = pgTable('habits', {
     .references(() => profilesTable.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description'),
+  // Null for habits from before these were saved; lib/habits picks one then.
+  icon: text('icon', { enum: HABIT_ICONS }),
+  tint: text('tint', { enum: HABIT_TINTS }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(), 
 },

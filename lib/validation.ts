@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { UserError } from "@/lib/action-result";
 import { isValidISODate } from "@/lib/dates";
+import { HABIT_ICONS, HABIT_TINTS } from "@/lib/habit-looks";
 import {
   DESCRIPTION_MAX,
   JOURNAL_MAX,
@@ -53,7 +54,13 @@ const noteText = (emptyMessage: string, max = NOTE_MAX) =>
 export const createHabitSchema = z.object({
   name: habitName,
   description: habitDescription,
+  icon: z.enum(HABIT_ICONS, "Pick one of the icons."),
+  tint: z.enum(HABIT_TINTS, "Pick one of the tints."),
 });
+
+export const updateHabitSchema = createHabitSchema.extend({ habitId: id });
+
+export const deleteHabitSchema = z.object({ habitId: id });
 
 export const addHabitNoteSchema = z.object({
   habitId: id,

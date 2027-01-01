@@ -64,6 +64,13 @@
       "when": 1797241079427,
       "tag": "0008_profile_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798798225197,
+      "tag": "0009_habit_looks",
+      "breakpoints": true
     }
   ]
 }
