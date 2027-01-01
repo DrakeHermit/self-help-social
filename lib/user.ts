@@ -25,14 +25,17 @@ function formatJoinedLabel(createdAt: Date): string {
   return `here since ${label}`.toLowerCase();
 }
 
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+const getClaims = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
-  const claims = data?.claims;
+  return error || !data?.claims?.sub ? null : data.claims;
+});
 
-  if (error || !claims?.sub) return null;
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const claims = await getClaims();
+  if (!claims) return null;
 
-  const userId = claims.sub as string;
+  const userId = claims.sub;
   const claimEmail = (claims.email as string | undefined) ?? "";
   const claimName = (claims.user_metadata as { name?: string } | undefined)
     ?.name;
@@ -63,6 +66,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 // For pages that are only for signed-in users. The proxy already redirects
 // signed-out visitors, this keeps the page safe if a route ever slips past it.
+// Just the id, straight from the session. Use it to start loading a user's data
+// without first waiting for their profile to come back from the database.
+export async function requireUserId(): Promise<string> {
+  const claims = await getClaims();
+  if (!claims) redirect("/auth/login");
+  return claims.sub;
+}
+
 export async function requireCurrentUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/login");

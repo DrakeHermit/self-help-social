@@ -11,8 +11,10 @@ const globalForDb = globalThis as unknown as {
 const client =
   globalForDb.sql ??
   postgres(connectionString, {
-    max: 1,
-    idle_timeout: 20,
+    // Lets a page run its queries side by side instead of one after another.
+    max: 5,
+    // Opening a connection is slow, so keep it around between page visits.
+    idle_timeout: 60 * 5,
     connect_timeout: 10,
     prepare: false,
   });
@@ -31,6 +33,8 @@ export type RLSTransaction = Parameters<
 const RLS_ROLES = ["authenticated", "anon"] as const;
 type RLSRole = (typeof RLS_ROLES)[number];
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 // Scoped client — runs a callback with RLS enforced for a specific user.
 // `set_config(..., true)` and `set local role` are transaction-scoped, so
 // they are discarded automatically when the transaction ends.
@@ -43,14 +47,21 @@ export async function withRLS<T>(
     throw new Error(`Unsupported RLS role: ${role}`);
   }
 
+  // The id goes into the SQL text below, so only accept an actual UUID.
+  if (!UUID.test(claims.sub)) throw new Error("Invalid user id.");
+  const jwtClaims = JSON.stringify({ sub: claims.sub, role });
+
   return db.transaction(async (tx) => {
+    // One statement without parameters, because every statement (and every one
+    // with parameters, twice) costs a full round trip to the database. It must
+    // finish before the callback starts, or a query could run without RLS.
     await tx.execute(
-      sql`select set_config('request.jwt.claims', ${JSON.stringify({ ...claims, role })}, true)`,
+      sql.raw(
+        `select set_config('request.jwt.claims', '${jwtClaims}', true), ` +
+          `set_config('request.jwt.claim.sub', '${claims.sub}', true), ` +
+          `set_config('role', '${role}', true)`,
+      ),
     );
-    await tx.execute(
-      sql`select set_config('request.jwt.claim.sub', ${claims.sub}, true)`,
-    );
-    await tx.execute(sql`select set_config('role', ${role}, true)`);
     return callback(tx);
   });
 }

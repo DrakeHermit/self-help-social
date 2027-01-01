@@ -83,10 +83,10 @@ export const getHabitFolders = cache(
 // least one journal entry. Covers every year, since streaks can span them.
 export const getDailyEntryCounts = cache(
   async (userId: string, timeZone: string): Promise<Map<string, number>> => {
-    const [habitRows, journalRows] = await withRLS(
-      { sub: userId },
-      async (tx) => [
-        await tx
+    // Separate calls so the two queries run side by side.
+    const [habitRows, journalRows] = await Promise.all([
+      withRLS({ sub: userId }, (tx) =>
+        tx
           .select({
             date: habitEntries.date,
             count: sql<number>`count(distinct ${habitEntries.habitId})`.mapWith(
@@ -99,12 +99,14 @@ export const getDailyEntryCounts = cache(
             and(eq(habits.userId, userId), eq(habitEntries.completed, true)),
           )
           .groupBy(habitEntries.date),
-        await tx
+      ),
+      withRLS({ sub: userId }, (tx) =>
+        tx
           .select({ createdAt: journalEntries.createdAt })
           .from(journalEntries)
           .where(eq(journalEntries.userId, userId)),
-      ] as const,
-    );
+      ),
+    ]);
 
     const counts = new Map(habitRows.map((row) => [row.date, row.count]));
 

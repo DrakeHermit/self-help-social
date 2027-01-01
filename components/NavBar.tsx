@@ -22,13 +22,15 @@ type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  // Loads the whole page, data included, before the user clicks.
+  prefetch?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/", icon: Home },
   { label: "Discover", href: "/discover", icon: Compass },
   { label: "Partners", href: "/partners", icon: Users },
-  { label: "Profile", href: "/profile", icon: Sprout },
+  { label: "Profile", href: "/profile", icon: Sprout, prefetch: true },
 ];
 
 const isActivePath = (pathname: string, href: string) => {
@@ -72,12 +74,13 @@ const NavBarView = ({ initials, signedIn, pathname }: NavBarViewProps) => {
 
         <div className="flex flex-1 items-center lg:relative">
           <ul className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 sm:gap-2 md:flex">
-            {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
+            {NAV_ITEMS.map(({ label, href, icon: Icon, prefetch }) => {
               const active = isActivePath(pathname, href);
               return (
                 <li key={href}>
                   <Link
                     href={href}
+                    prefetch={prefetch}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "group inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors sm:px-4",

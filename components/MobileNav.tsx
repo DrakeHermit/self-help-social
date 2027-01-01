@@ -13,12 +13,14 @@ type MobileNavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  // Loads the whole page, data included, before the user clicks.
+  prefetch?: boolean;
 };
 
 const MOBILE_NAV_ITEMS: MobileNavItem[] = [
   { label: "Home", href: "/", icon: Home },
   { label: "Find", href: "/discover", icon: Compass },
-  { label: "Profile", href: "/profile", icon: Sprout },
+  { label: "Profile", href: "/profile", icon: Sprout, prefetch: true },
   { label: "Partners", href: "/partners", icon: Users },
 ];
 
@@ -56,12 +58,13 @@ const MobileNavView = ({ pathname, signedIn }: MobileNavViewProps) => {
     MOBILE_NAV_ITEMS.slice(2),
   ];
 
-  const renderItem = ({ label, href, icon: Icon }: MobileNavItem) => {
+  const renderItem = ({ label, href, icon: Icon, prefetch }: MobileNavItem) => {
     const active = isActivePath(pathname, href);
     return (
       <li key={href} className="flex">
         <Link
           href={href}
+          prefetch={prefetch}
           aria-current={active ? "page" : undefined}
           className={cn(
             ITEM_CLASS,
