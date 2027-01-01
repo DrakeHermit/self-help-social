@@ -8,7 +8,7 @@ import { HabitSkeleton } from "@/components/profile/HabitSkeleton";
 import { Card } from "@/components/ui/card";
 import { getHabitDetail } from "@/lib/habits";
 import { getToday } from "@/lib/timezone";
-import { requireCurrentUser } from "@/lib/user";
+import { requireUserId } from "@/lib/user";
 
 type HabitPageProps = {
   params: Promise<{ habitId: string }>;
@@ -16,10 +16,10 @@ type HabitPageProps = {
 
 async function HabitContent({ params }: HabitPageProps) {
   const { habitId } = await params;
-  const user = await requireCurrentUser();
+  const userId = await requireUserId();
 
   const today = await getToday();
-  const habit = await getHabitDetail(user.id, habitId, today);
+  const habit = await getHabitDetail(userId, habitId, today);
   if (!habit) notFound();
 
   const stats = [

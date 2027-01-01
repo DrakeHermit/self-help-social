@@ -5,19 +5,24 @@ import { ProfileView } from "@/components/profile/ProfileView";
 import { getHabitFolders, getHabitStats } from "@/lib/habits";
 import { getJournalEntries } from "@/lib/journal";
 import { getTimeZone, getToday } from "@/lib/timezone";
-import { requireCurrentUser } from "@/lib/user";
+import { requireCurrentUser, requireUserId } from "@/lib/user";
+
+// The nav links preload this page with its data on purpose. Next.js reports that
+// as a possible mistake in development, so turn that check off here.
+export const instant = false;
 
 const BIO = "trying to read more, scroll less. one small thing a day.";
 
 async function ProfileContent() {
-  const user = await requireCurrentUser();
+  const userId = await requireUserId();
 
   const [today, timeZone] = await Promise.all([getToday(), getTimeZone()]);
 
-  const [folders, stats, journalEntries] = await Promise.all([
-    getHabitFolders(user.id, today),
-    getHabitStats(user.id, today, timeZone),
-    getJournalEntries(user.id),
+  const [user, folders, stats, journalEntries] = await Promise.all([
+    requireCurrentUser(),
+    getHabitFolders(userId, today),
+    getHabitStats(userId, today, timeZone),
+    getJournalEntries(userId),
   ]);
 
   const header = {
@@ -34,7 +39,7 @@ async function ProfileContent() {
       stats={stats}
       folders={folders}
       journalEntries={journalEntries}
-      userId={user.id}
+      userId={userId}
     />
   );
 }
