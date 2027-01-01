@@ -32,7 +32,14 @@ export const MONTH_NAMES_LONG = [
 
 export const WEEKDAY_NAMES_SHORT = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
-export const WEEKDAY_INITIALS = ["su", "mo", "tu", "we", "th", "fr", "sa"];
+// Column headers for calendars, where weeks start on Monday.
+export const WEEKDAY_INITIALS = ["mo", "tu", "we", "th", "fr", "sa", "su"];
+
+// How many days into its week a date is: Monday is 0, Sunday is 6.
+// (Date.getDay() counts from Sunday instead.)
+export function weekdayIndex(date: Date): number {
+  return (date.getDay() + 6) % 7;
+}
 
 export function toISODate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -120,9 +127,9 @@ export function dayHeading(iso: string, today: string): string {
 
 export function monthGrid(year: number, month: number): (string | null)[] {
   const dayCount = new Date(year, month + 1, 0).getDate();
-  const cells: (string | null)[] = Array(new Date(year, month, 1).getDay()).fill(
-    null,
-  );
+  const cells: (string | null)[] = Array(
+    weekdayIndex(new Date(year, month, 1)),
+  ).fill(null);
 
   for (let day = 1; day <= dayCount; day++) {
     cells.push(toISODate(new Date(year, month, day)));

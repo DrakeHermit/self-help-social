@@ -1,3 +1,5 @@
+import { weekdayIndex } from "@/lib/dates";
+
 export type Level = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type DayCell = {
@@ -45,10 +47,10 @@ export function generateHeatmapGrid(
   counts?: Map<string, number>,
 ): GridCell[][] {
   const start = new Date(year, 0, 1);
-  start.setDate(start.getDate() - start.getDay());
+  start.setDate(start.getDate() - weekdayIndex(start));
 
   const end = new Date(year, 11, 31);
-  end.setDate(end.getDate() + (6 - end.getDay()));
+  end.setDate(end.getDate() + (6 - weekdayIndex(end)));
 
   const grid: GridCell[][] = [];
   const cursor = new Date(start);

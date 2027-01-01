@@ -31,7 +31,7 @@ const LEVEL_CLASSES: Record<Level, string> = {
 
 const LEGEND_LEVELS: Level[] = [0, 1, 2, 3, 4, 5];
 
-const WEEKDAY_LABELS = ["", "mon", "", "wed", "", "fri", ""];
+const WEEKDAY_LABELS = ["mon", "", "wed", "", "fri", "", ""];
 
 function formatDate(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);

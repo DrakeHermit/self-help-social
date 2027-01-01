@@ -9,7 +9,7 @@ const STAT_LABELS = [
   "held by",
 ] as const;
 
-const WEEKDAY_LABELS = ["", "mon", "", "wed", "", "fri", ""] as const;
+const WEEKDAY_LABELS = ["mon", "", "wed", "", "fri", "", ""] as const;
 const HEATMAP_WEEKS = 53;
 const HEATMAP_CELLS = Array.from(
   { length: HEATMAP_WEEKS * WEEKDAY_LABELS.length },
