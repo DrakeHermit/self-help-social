@@ -21,7 +21,10 @@ export function HabitSkeleton() {
             <ArrowLeft className="size-4" aria-hidden />
             garden
           </span>
-          <Skeleton className="mt-3 h-8 w-44 sm:h-9 sm:w-56" />
+          <div className="mt-3 flex items-center gap-3">
+            <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
+            <Skeleton className="h-8 w-44 sm:h-9 sm:w-56" />
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3 sm:gap-4">

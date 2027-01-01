@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
+import { HabitActions } from "@/components/profile/HabitActions";
+import { HabitBadge } from "@/components/profile/HabitBadge";
 import { HabitJournal } from "@/components/profile/HabitJournal";
 import { HabitSkeleton } from "@/components/profile/HabitSkeleton";
 import { Card } from "@/components/ui/card";
@@ -39,9 +41,22 @@ async function HabitContent({ params }: HabitPageProps) {
             <ArrowLeft className="size-4" aria-hidden />
             garden
           </Link>
-          <h1 className="mt-3 font-serif text-2xl tracking-tight text-foreground sm:text-3xl">
-            {habit.name}
-          </h1>
+          <div className="mt-3 flex items-center gap-3">
+            <HabitBadge icon={habit.icon} tint={habit.tint} />
+            <h1 className="min-w-0 flex-1 break-words font-serif text-2xl tracking-tight text-foreground sm:text-3xl">
+              {habit.name}
+            </h1>
+            <HabitActions
+              habitId={habit.id}
+              habit={{
+                name: habit.name,
+                description: habit.description,
+                icon: habit.icon,
+                tint: habit.tint,
+              }}
+              entryCount={habit.notes.length}
+            />
+          </div>
           {habit.description ? (
             <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
               {habit.description}

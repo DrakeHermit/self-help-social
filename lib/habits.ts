@@ -1,41 +1,19 @@
 import { cache } from "react";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 
-import {
-  FOLDER_TINT_KEYS,
-  type HabitFolder,
-} from "@/components/profile/HabitFolderCard";
+import { type HabitFolder } from "@/components/profile/HabitFolderCard";
 import { type ProfileStatsProps } from "@/components/profile/ProfileStats";
 import { withRLS } from "@/lib/db";
 import { habitEntries, habits, journalEntries } from "@/lib/db/schema";
 import { dateInTimeZone, dayNumber, relativeDayLabel } from "@/lib/dates";
+import {
+  iconForName,
+  tintForId,
+  type HabitIcon,
+  type HabitTint,
+} from "@/lib/habit-looks";
 import { type NoteFormat } from "@/lib/rich-text";
 import { sanitizeNoteHtml } from "@/lib/sanitize";
-
-const ICON_KEYWORDS: [RegExp, string][] = [
-  [/read|book|page/, "book"],
-  [/water|drink|hydrat/, "water"],
-  [/walk|run|step|move|gym/, "walk"],
-  [/sleep|bed|lights|rest/, "sleep"],
-  [/journal|write|note/, "write"],
-  [/meditat|breath|calm|gratitude/, "heart"],
-];
-
-function iconForName(name: string): string {
-  const lower = name.toLowerCase();
-  for (const [pattern, icon] of ICON_KEYWORDS) {
-    if (pattern.test(lower)) return icon;
-  }
-  return "grow";
-}
-
-function tintForId(id: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  }
-  return FOLDER_TINT_KEYS[hash % FOLDER_TINT_KEYS.length];
-}
 
 export const getHabitFolders = cache(
   async (userId: string, today: string): Promise<HabitFolder[]> => {
@@ -44,7 +22,8 @@ export const getHabitFolders = cache(
         .select({
           id: habits.id,
           name: habits.name,
-          goal: habits.description,
+          icon: habits.icon,
+          tint: habits.tint,
           entryCount: sql<number>`count(distinct ${habitEntries.date})`.mapWith(
             Number,
           ),
@@ -59,18 +38,15 @@ export const getHabitFolders = cache(
           ),
         )
         .where(eq(habits.userId, userId))
-        .groupBy(habits.id, habits.name, habits.description, habits.createdAt)
+        .groupBy(habits.id)
         .orderBy(asc(habits.createdAt)),
     );
 
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      goal: row.goal,
-      icon: iconForName(row.name),
-      tint: tintForId(row.id),
-      cadence: null,
-      target: null,
+      icon: row.icon ?? iconForName(row.name),
+      tint: row.tint ?? tintForId(row.id),
       entryCount: row.entryCount,
       lastEntryLabel: row.lastEntryDate
         ? relativeDayLabel(row.lastEntryDate, today)
@@ -134,8 +110,8 @@ export type HabitDetail = {
   id: string;
   name: string;
   description: string | null;
-  icon: string;
-  tint: string;
+  icon: HabitIcon;
+  tint: HabitTint;
   notes: HabitNote[];
   entryCount: number;
   currentStreak: number;
@@ -154,6 +130,8 @@ export const getHabitDetail = cache(
           id: habits.id,
           name: habits.name,
           description: habits.description,
+          icon: habits.icon,
+          tint: habits.tint,
         })
         .from(habits)
         .where(and(eq(habits.id, habitId), eq(habits.userId, userId)))
@@ -204,8 +182,8 @@ export const getHabitDetail = cache(
       id: habit.id,
       name: habit.name,
       description: habit.description,
-      icon: iconForName(habit.name),
-      tint: tintForId(habit.id),
+      icon: habit.icon ?? iconForName(habit.name),
+      tint: habit.tint ?? tintForId(habit.id),
       notes,
       entryCount: logged.size,
       currentStreak: current,

@@ -3,7 +3,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
+import { type HabitFormValues } from "@/components/profile/HabitForm";
 import { runAction, UserError, type ActionResult } from "@/lib/action-result";
 import { withRLS, type RLSTransaction } from "@/lib/db";
 import { habitEntries, habits } from "@/lib/db/schema";
@@ -14,8 +16,10 @@ import {
   addHabitNoteSchema,
   createHabitSchema,
   deleteHabitNoteSchema,
+  deleteHabitSchema,
   parseInput,
   updateHabitNoteSchema,
+  updateHabitSchema,
 } from "@/lib/validation";
 
 async function requireUser() {
@@ -42,12 +46,11 @@ async function requireOwnedHabit(
 }
 
 export async function createHabit(
-  name: string,
-  description?: string | null,
+  values: HabitFormValues,
 ): Promise<ActionResult<string>> {
   return runAction(async () => {
     const user = await requireUser();
-    const input = parseInput(createHabitSchema, { name, description });
+    const input = parseInput(createHabitSchema, values);
 
     const [habit] = await withRLS({ sub: user.id }, (tx) =>
       tx
@@ -57,12 +60,54 @@ export async function createHabit(
           userId: user.id,
           name: input.name,
           description: input.description,
+          icon: input.icon,
+          tint: input.tint,
         })
         .returning({ id: habits.id }),
     );
 
     revalidatePath("/profile");
     return habit.id;
+  });
+}
+
+export async function updateHabit(
+  habitId: string,
+  values: HabitFormValues,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const user = await requireUser();
+    const { habitId: id, ...changes } = parseInput(updateHabitSchema, {
+      ...values,
+      habitId,
+    });
+
+    await withRLS({ sub: user.id }, async (tx) => {
+      await requireOwnedHabit(tx, user.id, id);
+      await tx
+        .update(habits)
+        .set({ ...changes, updatedAt: new Date() })
+        .where(eq(habits.id, id));
+    });
+
+    revalidateHabit(id);
+  });
+}
+
+// Its entries are deleted with it, by the foreign key's "on delete cascade".
+export async function deleteHabit(habitId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const user = await requireUser();
+    const input = parseInput(deleteHabitSchema, { habitId });
+
+    await withRLS({ sub: user.id }, async (tx) => {
+      await requireOwnedHabit(tx, user.id, input.habitId);
+      await tx.delete(habits).where(eq(habits.id, input.habitId));
+    });
+
+    revalidatePath("/profile");
+    // The page this was called from no longer exists.
+    redirect("/profile");
   });
 }
 
