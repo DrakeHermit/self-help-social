@@ -32,7 +32,6 @@ export async function GET(request: NextRequest) {
             .values({
               id: user.id,
               name: user.user_metadata.name ?? "",
-              email: user.email!,
             })
             .onConflictDoNothing(),
         );

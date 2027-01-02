@@ -16,7 +16,7 @@ async function SideBarWithUser() {
   return (
     <SideBar
       name={user?.name}
-      handle={user?.handle}
+      handle={user?.username}
       initials={user?.initials}
       signedIn={!!user}
     />

@@ -1,5 +1,5 @@
-import { pgTable, pgSchema, uuid, text, timestamp, date, boolean, pgPolicy, index } from 'drizzle-orm/pg-core';
-import { authenticatedRole } from "drizzle-orm/supabase";
+import { pgTable, pgSchema, uuid, text, timestamp, date, boolean, pgPolicy, index, uniqueIndex, check } from 'drizzle-orm/pg-core';
+import { anonRole, authenticatedRole } from "drizzle-orm/supabase";
 import { sql } from "drizzle-orm";
 
 // Relative, because drizzle-kit loads this file without the "@/" alias.
@@ -16,14 +16,23 @@ export const profilesTable = pgTable('profiles', {
     .primaryKey()
     .references(() => authUsers.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
-  email: text('email').notNull().unique(),
+  // New users get a random one (user_4f9a2c1b) until they choose their own.
+  username: text('username')
+    .notNull()
+    // Spelled the way Postgres stores it, or every push would set it again.
+    .default(sql`('user_'::text || substr(md5((random())::text), 1, 8))`),
+  bio: text('bio'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 },
 (table) => [
-  pgPolicy("users can view their own profile", {
+  uniqueIndex('profiles_username_idx').on(table.username),
+  check('profiles_username_format', sql`${table.username} ~ '^[a-z0-9_]{3,20}$'`),
+  // Profiles are public and RLS can't hide single columns, so never add private
+  // details (like an email address) to this table.
+  pgPolicy("anyone can view profiles", {
     for: "select",
-    to: authenticatedRole,
-    using: sql`auth.uid() = ${table.id}`,
+    to: [anonRole, authenticatedRole],
+    using: sql`true`,
   }),
   pgPolicy("users can insert their own profile", {
     for: "insert",

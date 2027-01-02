@@ -3,26 +3,36 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 
 import { withRLS } from "@/lib/db";
-import { profilesTable } from "@/lib/db/schema";
+import { profilesTable, type SelectProfile } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { getInitials } from "@/lib/utils";
+import { usernameSchema } from "@/lib/validation";
 
-export type CurrentUser = {
-  id: string;
+// Everything in here is visible to anyone, so never add private details.
+export type Profile = {
   name: string;
-  email: string;
+  username: string;
+  bio: string | null;
   initials: string;
-  handle: string;
   joinedLabel: string;
-  createdAt: Date;
 };
 
-function formatJoinedLabel(createdAt: Date): string {
-  const label = createdAt.toLocaleDateString("en-US", {
+export type CurrentUser = Profile & { id: string };
+
+function toProfile(row: SelectProfile): Profile {
+  const joined = row.createdAt.toLocaleDateString("en-US", {
     month: "short",
     year: "numeric",
   });
-  return `here since ${label}`.toLowerCase();
+  const name = row.name || row.username;
+
+  return {
+    name,
+    username: row.username,
+    bio: row.bio,
+    initials: getInitials(name),
+    joinedLabel: `here since ${joined}`.toLowerCase(),
+  };
 }
 
 const getClaims = cache(async () => {
@@ -35,34 +45,35 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const claims = await getClaims();
   if (!claims) return null;
 
-  const userId = claims.sub;
-  const claimEmail = (claims.email as string | undefined) ?? "";
-  const claimName = (claims.user_metadata as { name?: string } | undefined)
-    ?.name;
-
-  const [profile] = await withRLS({ sub: userId }, (tx) =>
+  const [row] = await withRLS({ sub: claims.sub }, (tx) =>
     tx
       .select()
       .from(profilesTable)
-      .where(eq(profilesTable.id, userId))
+      .where(eq(profilesTable.id, claims.sub))
       .limit(1),
   );
-
-  const email = profile?.email ?? claimEmail;
-  const localPart = email.split("@")[0] ?? "";
-  const name = profile?.name || claimName || localPart;
-  const createdAt = profile?.createdAt ?? new Date();
-
-  return {
-    id: userId,
-    name,
-    email,
-    initials: getInitials(email),
-    handle: localPart,
-    joinedLabel: formatJoinedLabel(createdAt),
-    createdAt,
-  };
+  // Signing up creates the profile, so it is only missing for an account that
+  // was deleted while its session is still around.
+  return row ? { id: row.id, ...toProfile(row) } : null;
 });
+
+// Someone's public profile, or null if nobody has that username. Looked up as a
+// signed-out visitor, so it can't return more than everyone is allowed to see.
+export const getPublicProfile = cache(
+  async (username: string): Promise<Profile | null> => {
+    const parsed = usernameSchema.safeParse(username);
+    if (!parsed.success) return null;
+
+    const [row] = await withRLS({ role: "anon" }, (tx) =>
+      tx
+        .select()
+        .from(profilesTable)
+        .where(eq(profilesTable.username, parsed.data))
+        .limit(1),
+    );
+    return row ? toProfile(row) : null;
+  },
+);
 
 // For pages that are only for signed-in users. The proxy already redirects
 // signed-out visitors, this keeps the page safe if a route ever slips past it.

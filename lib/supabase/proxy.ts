@@ -43,9 +43,10 @@ export async function updateSession(request: NextRequest) {
   if (
     request.nextUrl.pathname !== "/" &&
     !user &&
-    !request.nextUrl.pathname.startsWith("/auth")
+    !request.nextUrl.pathname.startsWith("/auth") &&
+    !request.nextUrl.pathname.startsWith("/u/")
   ) {
-    // "/" and "/auth/*" are public; everything else needs a signed-in user
+    // "/", "/auth/*" and "/u/*" (public profiles) are public; everything else needs a signed-in user
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     return NextResponse.redirect(url);

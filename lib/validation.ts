@@ -4,6 +4,7 @@ import { UserError } from "@/lib/action-result";
 import { isValidISODate } from "@/lib/dates";
 import { HABIT_ICONS, HABIT_TINTS } from "@/lib/habit-looks";
 import {
+  BIO_MAX,
   DESCRIPTION_MAX,
   JOURNAL_MAX,
   JOURNAL_TITLE_MAX,
@@ -11,6 +12,8 @@ import {
   NOTE_MAX,
   PASSWORD_MAX,
   PASSWORD_MIN,
+  USERNAME_MAX,
+  USERNAME_MIN,
 } from "@/lib/limits";
 import { htmlToText, sanitizeNoteHtml } from "@/lib/sanitize";
 
@@ -128,12 +131,36 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password.").max(PASSWORD_MAX),
 });
 
-export const signUpSchema = z.object({
-  name: z
+const personName = z
+  .string()
+  .trim()
+  .min(1, "Tell us your name.")
+  .max(NAME_MAX, `Keep your name under ${NAME_MAX} characters.`);
+
+// The database checks the same pattern, see the profiles table.
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(USERNAME_MIN, `Use at least ${USERNAME_MIN} characters.`)
+  .max(USERNAME_MAX, `Keep your username to ${USERNAME_MAX} characters.`)
+  .regex(
+    /^[a-z0-9_]+$/,
+    "Usernames can only have letters, numbers and underscores.",
+  );
+
+export const updateProfileSchema = z.object({
+  name: personName,
+  username: usernameSchema,
+  bio: z
     .string()
     .trim()
-    .min(1, "Tell us your name.")
-    .max(NAME_MAX, `Keep your name under ${NAME_MAX} characters.`),
+    .max(BIO_MAX, `Keep your bio under ${BIO_MAX} characters.`)
+    .transform((value) => value || null),
+});
+
+export const signUpSchema = z.object({
+  name: personName,
   email,
   password: z
     .string()
