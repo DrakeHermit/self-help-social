@@ -30,26 +30,25 @@ export type RLSTransaction = Parameters<
   Parameters<typeof db.transaction>[0]
 >[0];
 
-const RLS_ROLES = ["authenticated", "anon"] as const;
-type RLSRole = (typeof RLS_ROLES)[number];
+// A signed-in user, or "anon" for things anyone may see, signed in or not.
+type RLSClaims = { sub: string } | { role: "anon" };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// Scoped client — runs a callback with RLS enforced for a specific user.
+// Scoped client — runs a callback with RLS enforced for a specific user, or for
+// a visitor without an account.
 // `set_config(..., true)` and `set local role` are transaction-scoped, so
 // they are discarded automatically when the transaction ends.
 export async function withRLS<T>(
-  claims: { sub: string; role?: RLSRole },
+  claims: RLSClaims,
   callback: (tx: RLSTransaction) => Promise<T>,
 ): Promise<T> {
-  const role = claims.role ?? "authenticated";
-  if (!RLS_ROLES.includes(role)) {
-    throw new Error(`Unsupported RLS role: ${role}`);
-  }
+  const sub = "sub" in claims ? claims.sub : null;
+  const role = sub === null ? "anon" : "authenticated";
 
   // The id goes into the SQL text below, so only accept an actual UUID.
-  if (!UUID.test(claims.sub)) throw new Error("Invalid user id.");
-  const jwtClaims = JSON.stringify({ sub: claims.sub, role });
+  if (sub !== null && !UUID.test(sub)) throw new Error("Invalid user id.");
+  const jwtClaims = JSON.stringify(sub === null ? { role } : { sub, role });
 
   return db.transaction(async (tx) => {
     // One statement without parameters, because every statement (and every one
@@ -58,7 +57,7 @@ export async function withRLS<T>(
     await tx.execute(
       sql.raw(
         `select set_config('request.jwt.claims', '${jwtClaims}', true), ` +
-          `set_config('request.jwt.claim.sub', '${claims.sub}', true), ` +
+          `set_config('request.jwt.claim.sub', '${sub ?? ""}', true), ` +
           `set_config('role', '${role}', true)`,
       ),
     );

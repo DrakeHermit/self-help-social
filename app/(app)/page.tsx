@@ -20,7 +20,11 @@ async function HomeFeedLoader() {
       now={new Date().toISOString()}
       author={
         user
-          ? { name: user.name, handle: user.handle, initials: user.initials }
+          ? {
+              name: user.name,
+              handle: user.username,
+              initials: user.initials,
+            }
           : null
       }
     />

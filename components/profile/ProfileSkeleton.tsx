@@ -86,6 +86,40 @@ export function HeatmapSkeleton() {
   );
 }
 
+export function ProfileHeaderSkeleton({
+  withActions = false,
+}: {
+  withActions?: boolean;
+}) {
+  return (
+    <header className="-mt-12 overflow-hidden rounded-none border border-border/70 border-x-0 border-t-0 bg-card shadow-sm lg:mt-0 lg:rounded-3xl lg:border-x lg:border-t">
+      <div className="h-28 w-full bg-gradient-to-r from-[#f1e2d3] via-[#efe7db] to-[#dfe3d6]" />
+
+      <div className="px-4 pb-5 md:px-5 sm:px-6 sm:pb-6">
+        <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex min-w-0 items-end gap-4">
+            <Skeleton className="size-20 shrink-0 rounded-full ring-4 ring-card sm:size-24" />
+            <div className="mt-6 min-w-0 sm:pb-1">
+              <Skeleton className="h-8 w-36 sm:h-9 sm:w-44" />
+              <Skeleton className="mt-2 h-3 w-40" />
+            </div>
+          </div>
+
+          {withActions ? (
+            <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <Skeleton className="h-9 flex-1 rounded-full sm:w-[5.5rem] sm:flex-none" />
+              <Skeleton className="h-9 flex-[2] rounded-full sm:w-[8.75rem] sm:flex-none" />
+            </div>
+          ) : null}
+        </div>
+
+        <Skeleton className="mt-4 h-4 max-w-xl" />
+      </div>
+    </header>
+  );
+}
+
 export function ProfileSkeleton() {
   return (
     <div
@@ -94,28 +128,7 @@ export function ProfileSkeleton() {
       aria-label="Loading profile"
     >
       <div className="space-y-6">
-        <header className="-mt-12 overflow-hidden rounded-none border border-border/70 border-x-0 border-t-0 bg-card shadow-sm lg:mt-0 lg:rounded-3xl lg:border-x lg:border-t">
-          <div className="h-28 w-full bg-gradient-to-r from-[#f1e2d3] via-[#efe7db] to-[#dfe3d6]" />
-
-          <div className="px-4 pb-5 md:px-5 sm:px-6 sm:pb-6">
-            <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 items-end gap-4">
-                <Skeleton className="size-20 shrink-0 rounded-full ring-4 ring-card sm:size-24" />
-                <div className="mt-6 min-w-0 sm:pb-1">
-                  <Skeleton className="h-8 w-36 sm:h-9 sm:w-44" />
-                  <Skeleton className="mt-2 h-3 w-40" />
-                </div>
-              </div>
-
-              <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
-                <Skeleton className="h-9 flex-1 rounded-full sm:w-[5.5rem] sm:flex-none" />
-                <Skeleton className="h-9 flex-[2] rounded-full sm:w-[8.75rem] sm:flex-none" />
-              </div>
-            </div>
-
-            <Skeleton className="mt-4 h-4 max-w-xl" />
-          </div>
-        </header>
+        <ProfileHeaderSkeleton withActions />
 
         <div className="grid grid-cols-2 gap-3 px-3 sm:grid-cols-4 sm:gap-4 lg:px-0">
           {STAT_LABELS.map((label) => (
